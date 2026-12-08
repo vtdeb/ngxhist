@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import { parseLine, parseLog, parseTimestamp } from "../src/logparse.ts";
 import { Histogram, classify } from "../src/histogram.ts";
+import { parseArgs } from "../src/cli.ts";
 
 const OK = '10.0.0.5 - - [01/May/2024:10:00:12 +0000] "GET /health HTTP/1.1" 200 2 "-" "curl/8.0"';
 const MISS = '10.0.0.5 - - [01/May/2024:10:00:40 +0000] "GET /missing HTTP/1.1" 404 12 "-" "curl/8.0"';
@@ -61,4 +62,15 @@ test("render includes header and bucket rows", () => {
   const table = hist.render();
   assert.match(table, /^bucket/);
   assert.match(table, /2024-05-01T10/);
+});
+
+test("cli defaults to minute buckets", () => {
+  const options = parseArgs(["access.log"]);
+  assert.equal(options.by, "minute");
+  assert.equal(options.top, 5);
+  assert.equal(options.json, false);
+});
+
+test("cli rejects unknown flags", () => {
+  assert.throws(() => parseArgs(["--nope", "access.log"]), /unknown flag/);
 });
